@@ -1,10 +1,10 @@
-name: Build master.zip dari master.xls
+name: Build master.zip dari master.txt
 
 on:
   push:
     paths:
-      - 'master.xls'
-  workflow_dispatch: # Memungkinkan dijalankan manual lewat tab Actions
+      - 'master.txt'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -22,10 +22,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install library pembaca Excel
-        run: pip install xlrd openpyxl beautifulsoup4
-
-      - name: Konversi master.xls ke master.zip
+      - name: Konversi master.txt ke master.zip
         run: python scripts/convert_master.py
 
       - name: Commit dan push master.zip
@@ -34,7 +31,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [[ -n $(git status --porcelain master.zip) ]]; then
             git add master.zip
-            git commit -m "Auto-build master.zip dari master.xls [skip ci]"
+            git commit -m "Auto-build master.zip dari master.txt [skip ci]"
             git push
           else
             echo "Tidak ada perubahan pada master.zip."
