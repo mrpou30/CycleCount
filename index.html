@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stock Opname &amp; Cycle Count</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Kamera Barcode Scanner -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    /* =========================================
+       1. DESIGN TOKENS (LIGHT & DARK MODE)
+    ========================================= */
+    :root {
+      --bg-app: #F4F6FA;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-input: #F1F5F9;
+      --bg-input-focus: #FFFFFF;
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+
+      --border-color: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --accent-soft: #EFF6FF;
+
+      --success: #059669;
+      --success-soft: #ECFDF5;
+      --warning: #D97706;
+      --warning-soft: #FFFBEB;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
+      --shadow-modal: 0 20px 50px rgba(15, 23, 42, 0.25);
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151F32;
+      --bg-subtle: #1E293B;
+      --bg-input: #0F172A;
+      --bg-input-focus: #1E293B;
+
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #64748B;
+
+      --border-color: #26334A;
+      --border-strong: #334155;
+
+      --accent: #3B82F6;
+      --accent-hover: #60A5FA;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px 14px 44px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =========================================
+       2. LOGIN SCREEN (ADMIN GATEWAY)
+    ========================================= */
+    .login-wrapper {
+      min-height: calc(100vh - 60px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 26px 22px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .login-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .login-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+    .login-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 3px; }
+
+    .nik-row { display: flex; gap: 8px; }
+    .nik-row .input-control { flex: 1; }
+
+    .btn-check-nik {
+      height: 46px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-check-nik:hover { border-color: var(--accent); color: var(--accent); }
+
+    .nik-feedback { font-size: 0.76rem; font-weight: 600; min-height: 18px; }
+    .nik-feedback.ok { color: var(--success); }
+    .nik-feedback.err { color: var(--danger); }
+
+    /* =========================================
+       3. MAIN APP CONTAINER & HEADER
+    ========================================= */
+    .app-container {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .brand-block h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--success-soft);
+      color: var(--success);
+      font-weight: 700;
+      font-size: 0.69rem;
+    }
+
+    .status-pill.offline { background: var(--danger-soft); color: var(--danger); }
+
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .user-pill {
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+
+    .icon-pill-btn:hover { border-color: var(--border-strong); }
+
+    /* =========================================
+       4. CARDS & FORM CONTROLS
+    ========================================= */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); padding-left: 2px; }
+
+    .input-control, .select-control {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid transparent;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .input-control[readonly] {
+      opacity: 0.85;
+      cursor: default;
+    }
+
+    .input-control::placeholder { color: var(--text-muted); font-weight: 400; }
+    .input-control:focus, .select-control:focus {
+      background: var(--bg-input-focus);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    /* ZONA 2: CONTEXT CARD */
+    .context-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .sheet-action-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .sheet-action-row .select-control { flex: 1; }
+
+    .btn-update-sesi {
+      height: 46px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(37, 99, 235, 0.35);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-update-sesi:hover { background: var(--accent); color: #FFFFFF; }
+    .btn-update-sesi:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    @media (min-width: 560px) {
+      .context-grid { grid-template-columns: 1.55fr 1fr; }
+    }
+
+    /* ZONA 3: HERO INPUT CARD */
+    .hero-stack { display: flex; flex-direction: column; gap: 14px; }
+    .scan-row { display: flex; gap: 10px; }
+    .scan-row .input-control { height: 52px; font-size: 1rem; flex: 1; }
+
+    .btn-scan {
+      height: 52px;
+      padding: 0 18px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+
+    .btn-scan:hover { background: var(--accent-hover); }
+    .btn-scan:active { transform: scale(0.97); }
+
+    .barcode-resolved-hint {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--accent);
+      padding-left: 2px;
+    }
+
+    .item-summary-card {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .item-desc-col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+
+    .item-desc-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      outline: none;
+      padding: 2px 0;
+    }
+
+    .item-desc-input:not([readonly]) {
+      background: var(--bg-card);
+      border: 1.5px solid var(--accent);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    .item-stock-box {
+      min-width: 82px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .stock-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+    .stock-value { font-size: 1.3rem; font-weight: 800; color: var(--accent); line-height: 1.2; margin-top: 2px; }
+
+    .qty-note-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 520px) { .qty-note-grid { grid-template-columns: 185px 1fr; } }
+
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      border: 1.5px solid transparent;
+    }
+
+    .qty-stepper:focus-within {
+      background: var(--bg-input-focus);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .qty-btn {
+      width: 40px; height: 40px; border: none; border-radius: 10px;
+      background: var(--bg-card); color: var(--text-primary);
+      font-size: 1.2rem; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-sm);
+    }
+
+    .qty-input {
+      flex: 1; width: 60px; text-align: center; border: none; background: transparent;
+      color: var(--text-primary); font-family: inherit; font-size: 1.25rem; font-weight: 800; outline: none;
+    }
+
+    /* History Input Panel */
+    .history-panel {
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border-strong);
+      padding: 12px 14px;
+    }
+
+    .history-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .history-title { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+    .history-count { font-size: 0.72rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: var(--radius-pill); }
+
+    .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 170px; overflow-y: auto; }
+    .history-empty { font-size: 0.78rem; color: var(--text-muted); text-align: center; padding: 8px 4px; }
+
+    .history-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+
+    .history-item-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+    .history-qty-pill {
+      font-weight: 800; font-size: 0.82rem; color: var(--success);
+      background: var(--success-soft); padding: 3px 9px; border-radius: var(--radius-pill); white-space: nowrap;
+    }
+
+    .btn-primary {
+      width: 100%; height: 52px; border: none; border-radius: var(--radius-md);
+      background: var(--accent); color: #FFFFFF; font-family: inherit;
+      font-size: 0.98rem; font-weight: 700; cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+
+    /* ZONA 4: DASHBOARD ACTION BAR (3 TOMBOL) */
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .action-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 15px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .action-btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .action-btn.upload { border-color: rgba(5, 150, 105, 0.35); background: var(--success-soft); color: var(--success); }
+    .action-btn.reset { border-color: rgba(220, 38, 38, 0.3); background: var(--danger-soft); color: var(--danger); }
+
+    .badge-count {
+      position: absolute; top: 7px; right: 8px; min-width: 21px; height: 21px; padding: 0 6px;
+      border-radius: var(--radius-pill); background: var(--accent); color: #FFFFFF;
+      font-size: 0.7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* =========================================
+       5. MODALS & GROUPED LIHAT DATA
+    ========================================= */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 100;
+    }
+    .modal-backdrop.active { display: flex; }
+
+    .modal-box {
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-modal);
+      animation: modalPop 0.18s ease-out;
+    }
+
+    .modal-box.wide { max-width: 560px; }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
+    .modal-desc { font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 16px; }
+
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+
+    .btn-modal {
+      height: 40px; padding: 0 16px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color); background: var(--bg-subtle);
+      color: var(--text-primary); font-family: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+
+    .btn-modal.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .btn-modal.confirm-upload { background: var(--success); border-color: var(--success); color: #FFFFFF; }
+    .btn-modal.confirm-reset { background: var(--danger); border-color: var(--danger); color: #FFFFFF; }
+    .btn-modal.warning { background: var(--warning); border-color: var(--warning); color: #FFFFFF; }
+    .btn-modal:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    /* Filter & Grouped Cards di Lihat Data */
+    .filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .seg-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg-btn {
+      padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border-color);
+      background: var(--bg-subtle); color: var(--text-secondary); font-family: inherit;
+      font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+
+    .summary-strip {
+      font-size: 0.78rem; font-weight: 700; color: var(--accent);
+      background: var(--accent-soft); padding: 8px 12px; border-radius: var(--radius-sm);
+      margin-bottom: 12px; display: flex; justify-content: space-between;
+    }
+
+    .group-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 8px;
+    }
+
+    .group-code { font-size: 0.92rem; font-weight: 800; color: var(--text-primary); }
+    .group-name { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+
+    .group-totals { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .total-qty-pill {
+      font-size: 0.78rem; font-weight: 800; color: var(--accent);
+      background: var(--accent-soft); padding: 3px 10px; border-radius: var(--radius-pill);
+    }
+    .loc-count-badge { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); }
+
+    .sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      margin-top: 6px;
+      font-size: 0.8rem;
+    }
+
+    .sub-row-info { flex: 1; min-width: 0; }
+    .sub-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .loc-chip {
+      font-weight: 800; font-size: 0.74rem; padding: 2px 8px;
+      border-radius: 6px; background: var(--bg-input); color: var(--text-primary);
+    }
+    .status-tag { font-size: 0.67rem; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); }
+    .status-tag.pending { background: var(--warning-soft); color: var(--warning); }
+    .status-tag.uploaded { background: var(--success-soft); color: var(--success); }
+
+    .sub-row-meta { font-size: 0.74rem; color: var(--text-muted); margin-top: 3px; word-break: break-word; }
+    .sub-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .btn-mini {
+      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-color);
+      background: var(--bg-subtle); font-family: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-mini.edit { color: var(--accent); }
+    .btn-mini.del { color: var(--danger); }
+
+    /* Camera Scanner Container */
+    #qrReader {
+      width: 100%;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #000;
+      min-height: 240px;
+    }
+
+    /* Progress Bar (Sync master.zip) */
+    .progress-track {
+      width: 100%; height: 10px; background: var(--bg-input);
+      border-radius: var(--radius-pill); overflow: hidden; margin: 12px 0;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(90px);
+      background: #0F172A; color: #FFFFFF; padding: 11px 18px; border-radius: var(--radius-pill);
+      font-size: 0.82rem; font-weight: 600; box-shadow: var(--shadow-modal);
+      z-index: 200; opacity: 0; transition: all 0.25s ease; max-width: 92vw; text-align: center;
+    }
+    [data-theme="dark"] .toast { background: #F8FAFC; color: #0F172A; }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       LAYAR 1: LOGIN (ADMIN GATEWAY — VALIDASI NIK & PERIODE)
+  ========================================================= -->
+  <section id="loginScreen" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <div>
+          <h1 class="login-title">Stock Opname</h1>
+          <p class="login-subtitle">Validasi NIK &amp; Pilih Periode Opname</p>
+        </div>
+        <button type="button" class="icon-pill-btn" onclick="toggleTheme()">
+          <span class="theme-icon">☾</span>
+        </button>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="loginNik">NIK Karyawan</label>
+        <div class="nik-row">
+          <input type="text" id="loginNik" class="input-control" placeholder="Masukkan NIK..." autocomplete="off" />
+          <button type="button" class="btn-check-nik" id="btnCheckNik" onclick="validateNik()">Cek NIK</button>
+        </div>
+        <div id="nikFeedback" class="nik-feedback"></div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="loginNama">Nama Petugas</label>
+        <input type="text" id="loginNama" class="input-control" placeholder="Otomatis terisi setelah NIK valid" readonly />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="loginPeriode">Pilih Periode / Bulan</label>
+        <select id="loginPeriode" class="select-control" disabled>
+          <option value="">Memuat daftar bulan...</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn-primary" id="btnMasuk" onclick="enterApp()" disabled>Masuk ke Sesi</button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       LAYAR 2: APLIKASI UTAMA
+  ========================================================= -->
+  <div id="mainApp" class="app-container hidden">
+
+    <!-- ZONA 1: HEADER -->
+    <header class="app-header">
+      <div class="brand-block">
+        <h1>Stock Opname</h1>
+        <div class="brand-meta">
+          <span id="onlinePill" class="status-pill"><span class="status-dot"></span> Online</span>
+          <span id="headerUserPeriode" class="user-pill">-</span>
+          <span id="headerSyncInfo">Belum sync</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-pill-btn" id="btnSyncBarcode" onclick="syncMasterZip()" title="Unduh kamus master.zip">
+          <span>Sync Barcode</span>
+        </button>
+        <button type="button" class="icon-pill-btn" onclick="toggleTheme()">
+          <span class="theme-icon">☾</span>
+        </button>
+        <button type="button" class="icon-pill-btn" onclick="logoutSession()">Keluar</button>
+      </div>
+    </header>
+
+    <!-- ZONA 2: CONTEXT CARD -->
+    <section class="card">
+      <div class="section-label">
+        <span>Konteks Sesi</span>
+        <span id="masterCountInfo">0 SKU di Sesi · 0 Barcode</span>
+      </div>
+      <div class="context-grid">
+        <div class="field-group">
+          <label class="field-label" for="selectSheet">Pilih Sheet</label>
+          <div class="sheet-action-row">
+            <select id="selectSheet" class="select-control"></select>
+            <button type="button" class="btn-update-sesi" id="btnUpdateSesi" onclick="updateSesi(false)">
+              ↻ Update Sesi
+            </button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="inputLocation">Location</label>
+          <input type="text" id="inputLocation" class="input-control" placeholder="Contoh: R01-A2" autocomplete="off" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONA 3: HERO INPUT CARD -->
+    <main class="card">
+      <div class="section-label">
+        <span>Input Barang</span>
+        <span>Scan Barcode / Ketik SKU</span>
+      </div>
+
+      <div class="hero-stack">
+        <div class="field-group">
+          <label class="field-label" for="inputCode">Code / Article</label>
+          <div class="scan-row">
+            <input type="text" id="inputCode" class="input-control" placeholder="Scan barcode atau ketik SKU..." autocomplete="off" />
+            <button type="button" class="btn-scan" onclick="openScanner()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Scan</span>
+            </button>
+          </div>
+          <div id="barcodeResolvedHint" class="barcode-resolved-hint hidden"></div>
+        </div>
+
+        <div class="item-summary-card">
+          <div class="item-desc-col">
+            <span class="field-label">Deskripsi</span>
+            <input type="text" id="inputDeskripsi" class="item-desc-input" placeholder="Otomatis dari Sheet Sesi" readonly />
+          </div>
+          <div class="item-stock-box">
+            <span class="stock-label">Stock</span>
+            <span class="stock-value" id="displayStock">0</span>
+          </div>
+        </div>
+
+        <div class="qty-note-grid">
+          <div class="field-group">
+            <label class="field-label" for="inputQty">Input Qty</label>
+            <div class="qty-stepper">
+              <button type="button" class="qty-btn" onclick="stepQty(-1)">−</button>
+              <input type="number" id="inputQty" class="qty-input" inputmode="numeric" value="" placeholder="0" min="0" />
+              <button type="button" class="qty-btn" onclick="stepQty(1)">+</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inputKeterangan">Keterangan (Opsional)</label>
+            <input type="text" id="inputKeterangan" class="input-control" style="height:50px;" placeholder="Catatan kondisi / info tambahan..." />
+          </div>
+        </div>
+
+        <!-- History Input Lintas Lokasi -->
+        <div class="history-panel">
+          <div class="history-header">
+            <span class="history-title">History Input (Semua Lokasi)</span>
+            <span class="history-count" id="historyCountBadge">0 Catatan</span>
+          </div>
+          <div class="history-list" id="historyList">
+            <div class="history-empty">Scan atau ketik kode barang untuk melihat riwayat input.</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary" id="btnSimpan" onclick="handleSimpan()">Simpan Data</button>
+      </div>
+    </main>
+
+    <!-- ZONA 4: DASHBOARD ACTION BAR (3 TOMBOL) -->
+    <section class="action-grid">
+      <button type="button" class="action-btn" onclick="openLihatData()">
+        <span class="badge-count" id="pendingBadge">0</span>
+        <span>Lihat Data</span>
+      </button>
+      <button type="button" class="action-btn upload" onclick="openUploadModal()">
+        <span>Upload Data</span>
+      </button>
+      <button type="button" class="action-btn reset" onclick="openResetModal()">
+        <span>Reset</span>
+      </button>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       MODALS
+  ========================================================= -->
+
+  <!-- MODAL: KAMERA BARCODE -->
+  <div class="modal-backdrop" id="modalScanner">
+    <div class="modal-box">
+      <div class="modal-title">Scan Barcode Produk</div>
+      <p class="modal-desc">Arahkan kamera belakang ke barcode produk.</p>
+      <div id="qrReader"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal" onclick="closeScanner()">Tutup Kamera</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DUPLIKAT SKU + LOKASI SAMA -->
+  <div class="modal-backdrop" id="modalDuplicate">
+    <div class="modal-box">
+      <div class="modal-title">Barang dengan lokasi yang sama sudah di input !</div>
+      <p class="modal-desc" id="dupDesc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal" onclick="closeModal('modalDuplicate')">Cancel</button>
+        <button type="button" class="btn-modal warning" onclick="resolveDuplicate('replace')">Replace</button>
+        <button type="button" class="btn-modal primary" onclick="resolveDuplicate('add')">Tambah</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BARANG TIDAK DIKENAL -->
+  <div class="modal-backdrop" id="modalUnknown">
+    <div class="modal-box">
+      <div class="modal-title">Data Barang Tidak ada, apakah anda ingin menambahkannya?</div>
+      <p class="modal-desc" id="unknownDesc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal" onclick="resolveUnknown(false)">Batal</button>
+        <button type="button" class="btn-modal primary" onclick="resolveUnknown(true)">Tambahkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: UPLOAD DATA (COUNTDOWN 5 DETIK) -->
+  <div class="modal-backdrop" id="modalUpload">
+    <div class="modal-box">
+      <div class="modal-title">Konfirmasi Upload Data</div>
+      <p class="modal-desc" id="uploadDesc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal" onclick="closeModal('modalUpload')">Batal</button>
+        <button type="button" class="btn-modal confirm-upload" id="btnYaUpload" onclick="executeUpload()" disabled>YA (5)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESET TOTAL (COUNTDOWN 10 DETIK) -->
+  <div class="modal-backdrop" id="modalReset">
+    <div class="modal-box">
+      <div class="modal-title" style="color: var(--danger);">Konfirmasi Reset Total</div>
+      <p class="modal-desc" id="resetDesc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal" onclick="closeModal('modalReset')">Batal</button>
+        <button type="button" class="btn-modal confirm-reset" id="btnYaReset" onclick="executeReset()" disabled>YA (10)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LIHAT DATA (TERKELOMPOK PER ARTIKEL) -->
+  <div class="modal-backdrop" id="modalLihatData">
+    <div class="modal-box wide">
+      <div class="modal-title">Daftar Data Tersimpan</div>
+      <div class="filter-bar">
+        <input type="text" id="filterSearch" class="input-control" style="height:40px;font-size:0.84rem;" placeholder="Cari Code, Deskripsi, Lokasi, Keterangan..." oninput="renderLihatData()" />
+        <div class="filter-row">
+          <div class="seg-tabs">
+            <button type="button" class="seg-btn active" data-status="all" onclick="setStatusFilter('all', this)">Semua</button>
+            <button type="button" class="seg-btn" data-status="pending" onclick="setStatusFilter('pending', this)">Pending</button>
+            <button type="button" class="seg-btn" data-status="uploaded" onclick="setStatusFilter('uploaded', this)">Uploaded</button>
+          </div>
+          <select id="filterLocation" class="select-control" style="height:34px;font-size:0.78rem;width:auto;min-width:130px;" onchange="renderLihatData()">
+            <option value="">Semua Lokasi</option>
+          </select>
+        </div>
+      </div>
+      <div class="summary-strip" id="lihatSummary">Menampilkan 0 Artikel · Total Qty: 0</div>
+      <div id="lihatDataList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal" onclick="closeModal('modalLihatData')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT DATA PENDING -->
+  <div class="modal-backdrop" id="modalEditItem">
+    <div class="modal-box">
+      <div class="modal-title">Edit Data Pending</div>
+      <p class="modal-desc" id="editItemHeader"></p>
+      <div class="hero-stack">
+        <div class="field-group">
+          <label class="field-label" for="editLoc">Location</label>
+          <input type="text" id="editLoc" class="input-control" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="editQty">Qty</label>
+          <input type="number" id="editQty" class="input-control" min="0" inputmode="numeric" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="editKet">Keterangan</label>
+          <input type="text" id="editKet" class="input-control" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal" onclick="closeModal('modalEditItem')">Batal</button>
+        <button type="button" class="btn-modal primary" onclick="saveEditItem()">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROGRESS SYNC MASTER.ZIP -->
+  <div class="modal-backdrop" id="modalZipProgress">
+    <div class="modal-box">
+      <div class="modal-title">Sinkronisasi Kamus Barcode</div>
+      <p class="modal-desc" id="zipProgressText">Mengunduh master.zip...</p>
+      <div class="progress-track"><div class="progress-fill" id="zipProgressFill"></div></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI UTAMA (ADMIN ROUTER GAS & MASTER.ZIP GITHUB)
+    // =========================================================================
+    const ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbz5chapObKUr_1jEgNZaOl3ZTiseEmrTVIBB37NFKh2agDGLN_KwC_czUMq6A66NVwVsA/exec';
+    const MASTER_ZIP_URL = './master.zip'; // File master.zip di folder root repo GitHub Pages
+    const SHARD_COUNT = 256;
+
+    // =========================================================================
+    // 2. STATE APLIKASI
+    // =========================================================================
+    const state = {
+      nik: '',
+      nama: '',
+      periode: '',
+      sheets: [],
+      activeSheet: '',
+      masterMap: new Map(), // codeLower -> { code, name, stock }
+      historyList: [],      // dari tab History Input
+      localEntries: [],     // { id, sheet, code, nama, stock, location, qty, keterangan, status: 'pending'|'uploaded', isNew }
+      barcodeCount: 0,
+      lastSync: '',
+      currentItemIsNew: false,
+      pendingDuplicateDraft: null,
+      pendingUnknownCode: null,
+      editingItemId: null,
+      filterStatus: 'all',
+      countdownTimer: null,
+      html5QrCode: null
+    };
+
+    // =========================================================================
+    // 3. INDEXEDDB (KAMUS BARCODE 256 SHARDS + CACHE SESI)
+    // =========================================================================
+    const DB_NAME = 'StockOpnameDB_v1';
+    const DB_VERSION = 1;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('barcode_shards')) db.createObjectStore('barcode_shards');
+          if (!db.objectStoreNames.contains('session_cache')) db.createObjectStore('session_cache');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function hashShard(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0) % SHARD_COUNT;
+    }
+
+    async function lookupBarcodeInIDB(rawBarcode) {
+      const key = String(rawBarcode || '').trim();
+      if (!key) return null;
+      try {
+        const db = await openDB();
+        const shardId = hashShard(key);
+        return await new Promise((resolve) => {
+          const tx = db.transaction('barcode_shards', 'readonly');
+          const req = tx.objectStore('barcode_shards').get(shardId);
+          req.onsuccess = () => {
+            const bucket = req.result;
+            resolve(bucket && bucket[key] ? bucket[key] : null);
+          };
+          req.onerror = () => resolve(null);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    async function saveSessionCache(key, val) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('session_cache', 'readwrite');
+        tx.objectStore('session_cache').put(val, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function loadSessionCache(key) {
+      const db = await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction('session_cache', 'readonly');
+        const req = tx.objectStore('session_cache').get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    // =========================================================================
+    // 4. WEB WORKER: EKSTRAK MASTER.ZIP (SKU|Barcode) -> 256 SHARDS
+    // =========================================================================
+    async function syncMasterZip() {
+      const modal = document.getElementById('modalZipProgress');
+      const txt = document.getElementById('zipProgressText');
+      const bar = document.getElementById('zipProgressFill');
+      modal.classList.add('active');
+      txt.textContent = 'Mengunduh master.zip dari GitHub...';
+      bar.style.width = '15%';
+
+      try {
+        const res = await fetch(`${MASTER_ZIP_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`File master.zip tidak ditemukan (HTTP ${res.status}).`);
+        const buffer = await res.arrayBuffer();
+
+        txt.textContent = 'Mengekstrak & mengonversi SKU|Barcode...';
+        bar.style.width = '45%';
+
+        const workerCode = `
+          importScripts('https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js');
+          function hashShard(str) {
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+              h ^= str.charCodeAt(i);
+              h = Math.imul(h, 16777619);
+            }
+            return (h >>> 0) % 256;
+          }
+          self.onmessage = function(e) {
+            try {
+              const unzipped = fflate.unzipSync(new Uint8Array(e.data));
+              const shards = Array.from({ length: 256 }, () => Object.create(null));
+              const decoder = new TextDecoder('utf-8');
+              let total = 0;
+
+              const fileNames = Object.keys(unzipped).filter(name =>
+                !name.endsWith('/') &&
+                !name.includes('__MACOSX') &&
+                (name.toLowerCase().endsWith('.csv') || name.toLowerCase().endsWith('.txt'))
+              );
+
+              fileNames.forEach((fname, idx) => {
+                self.postMessage({ type: 'progress', text: 'Memproses ' + fname + ' (' + (idx + 1) + '/' + fileNames.length + ')...', pct: 45 + Math.round(((idx + 1) / fileNames.length) * 35) });
+                const text = decoder.decode(unzipped[fname]);
+                const lines = text.split(/\\r?\\n/);
+                for (let i = 0; i < lines.length; i++) {
+                  const line = lines[i].trim();
+                  if (!line) continue;
+                  const sep = line.indexOf('|');
+                  if (sep === -1) continue;
+                  const sku = line.slice(0, sep).trim();
+                  const barcode = line.slice(sep + 1).trim();
+                  if (!sku || !barcode) continue;
+                  if (sku.toLowerCase() === 'sku' || barcode.toLowerCase() === 'barcode') continue;
+                  shards[hashShard(barcode)][barcode] = sku;
+                  total++;
+                }
+              });
+
+              self.postMessage({ type: 'done', shards, total });
+            } catch (err) {
+              self.postMessage({ type: 'error', message: err.message });
+            }
+          };
+        `;
+
+        const worker = new Worker(URL.createObjectURL(new Blob([workerCode], { type: 'application/javascript' })));
+
+        const result = await new Promise((resolve, reject) => {
+          worker.onmessage = (e) => {
+            if (e.data.type === 'progress') {
+              txt.textContent = e.data.text;
+              bar.style.width = e.data.pct + '%';
+            } else if (e.data.type === 'done') {
+              worker.terminate();
+              resolve(e.data);
+            } else if (e.data.type === 'error') {
+              worker.terminate();
+              reject(new Error(e.data.message));
+            }
+          };
+          worker.onerror = (err) => { worker.terminate(); reject(err); };
+          worker.postMessage(buffer, [buffer]);
+        });
+
+        txt.textContent = `Menyimpan ${result.total.toLocaleString('id-ID')} barcode ke perangkat...`;
+        bar.style.width = '88%';
+
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('barcode_shards', 'readwrite');
+          const store = tx.objectStore('barcode_shards');
+          store.clear();
+          for (let i = 0; i < SHARD_COUNT; i++) {
+            store.put(result.shards[i], i);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+
+        await saveSessionCache('barcode_meta', { count: result.total, updatedAt: new Date().toLocaleString('id-ID') });
+        state.barcodeCount = result.total;
+        updateContextMeta();
+        bar.style.width = '100%';
+        showToast(`Kamus Barcode diperbarui (${result.total.toLocaleString('id-ID')} data).`);
+      } catch (err) {
+        showToast('Gagal sync master.zip: ' + err.message);
+      } finally {
+        setTimeout(() => modal.classList.remove('active'), 400);
+      }
+    }
+
+    // =========================================================================
+    // 5. KOMUNIKASI API GAS (GET & POST TEXT/PLAIN)
+    // =========================================================================
+    async function apiGet(params) {
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`${ADMIN_API_URL}?${qs}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.success === false) throw new Error(data.message || 'Permintaan gagal.');
+      return data;
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(ADMIN_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.success === false) throw new Error(data.message || 'Gagal mengirim data.');
+      return data;
+    }
+
+    // =========================================================================
+    // 6. LOGIN & INISIALISASI
+    // =========================================================================
+    async function initApp() {
+      applySavedTheme();
+      updateOnlineBadge();
+      window.addEventListener('online', updateOnlineBadge);
+      window.addEventListener('offline', updateOnlineBadge);
+
+      const bMeta = await loadSessionCache('barcode_meta');
+      if (bMeta && bMeta.count) state.barcodeCount = bMeta.count;
+
+      // Muat daftar bulan dari Admin Sheet
+      loadLoginPeriods();
+
+      // Cek sesi tersimpan sebelumnya
+      const savedSession = JSON.parse(localStorage.getItem('so_session') || 'null');
+      if (savedSession && savedSession.nik && savedSession.periode) {
+        state.nik = savedSession.nik;
+        state.nama = savedSession.nama;
+        state.periode = savedSession.periode;
+        state.activeSheet = savedSession.activeSheet || '';
+        loadLocalEntries();
+        await hydrateFromCacheAndOpen();
+      }
+
+      // Event listener input Code/Article (Enter atau blur)
+      const codeEl = document.getElementById('inputCode');
+      codeEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          lookupArticle(codeEl.value);
+        }
+      });
+
+      // Guard pindah sheet jika masih ada Pending
+      document.getElementById('selectSheet').addEventListener('change', (e) => {
+        const nextSheet = e.target.value;
+        const hasPending = state.localEntries.some(x => x.status === 'pending' && x.sheet === state.activeSheet);
+        if (hasPending && nextSheet !== state.activeSheet) {
+          e.target.value = state.activeSheet;
+          showToast('Upload data Pending di sheet aktif dulu sebelum pindah sheet!');
+          return;
+        }
+        state.activeSheet = nextSheet;
+        persistSessionInfo();
+        updateSesi(false);
+      });
+
+      document.getElementById('loginNik').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') validateNik();
+      });
+      document.getElementById('loginPeriode').addEventListener('change', checkLoginReady);
+    }
+
+    async function loadLoginPeriods() {
+      const sel = document.getElementById('loginPeriode');
+      try {
+        const res = await apiGet({ action: 'getLoginConfig' });
+        sel.innerHTML = '<option value="">-- Pilih Bulan --</option>';
+        (res.periods || []).forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p;
+          opt.textContent = p;
+          sel.appendChild(opt);
+        });
+        sel.disabled = false;
+      } catch (err) {
+        sel.innerHTML = '<option value="">Gagal memuat daftar bulan</option>';
+        showToast('Gagal terhubung ke server Admin: ' + err.message);
+      }
+    }
+
+    async function validateNik() {
+      const nik = document.getElementById('loginNik').value.trim();
+      const fb = document.getElementById('nikFeedback');
+      const namaEl = document.getElementById('loginNama');
+      const btn = document.getElementById('btnCheckNik');
+
+      if (!nik) {
+        fb.textContent = 'Masukkan NIK terlebih dahulu.';
+        fb.className = 'nik-feedback err';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Cek...';
+      fb.textContent = '';
+
+      try {
+        const res = await apiGet({ action: 'validateNik', nik });
+        if (res.valid) {
+          state.nik = res.nik;
+          state.nama = res.nama;
+          namaEl.value = res.nama;
+          fb.textContent = 'NIK terverifikasi.';
+          fb.className = 'nik-feedback ok';
+        } else {
+          state.nik = '';
+          state.nama = '';
+          namaEl.value = '';
+          fb.textContent = res.message || 'NIK tidak terdaftar.';
+          fb.className = 'nik-feedback err';
+        }
+      } catch (err) {
+        fb.textContent = 'Error server: ' + err.message;
+        fb.className = 'nik-feedback err';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Cek NIK';
+        checkLoginReady();
+      }
+    }
+
+    function checkLoginReady() {
+      const periode = document.getElementById('loginPeriode').value;
+      document.getElementById('btnMasuk').disabled = !(state.nik && state.nama && periode);
+    }
+
+    async function enterApp() {
+      state.periode = document.getElementById('loginPeriode').value;
+      state.activeSheet = '';
+      persistSessionInfo();
+      loadLocalEntries();
+      showMainScreen();
+      await updateSesi(true);
+    }
+
+    async function hydrateFromCacheAndOpen() {
+      showMainScreen();
+      const cached = await loadSessionCache(`sesi_${state.periode}`);
+      if (cached) {
+        applySesiPayload(cached);
+      }
+      if (navigator.onLine) {
+        await updateSesi(true);
+      }
+    }
+
+    function showMainScreen() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      document.getElementById('headerUserPeriode').textContent = `${state.nama} · ${state.periode}`;
+      updatePendingBadge();
+      updateContextMeta();
+    }
+
+    function logoutSession() {
+      const hasPending = state.localEntries.some(x => x.status === 'pending');
+      if (hasPending && !confirm('Masih ada data Pending yang belum di-upload. Tetap keluar?')) return;
+      localStorage.removeItem('so_session');
+      location.reload();
+    }
+
+    // =========================================================================
+    // 7. UPDATE SESI (TARIK MASTER SHEET + HISTORY INPUT)
+    // =========================================================================
+    async function updateSesi(silent = false) {
+      const btn = document.getElementById('btnUpdateSesi');
+      btn.disabled = true;
+      btn.textContent = 'Memuat...';
+
+      try {
+        const res = await apiGet({
+          action: 'updateSesi',
+          nik: state.nik,
+          periode: state.periode,
+          sheetName: state.activeSheet
+        });
+        applySesiPayload(res);
+        await saveSessionCache(`sesi_${state.periode}`, res);
+        persistSessionInfo();
+        if (!silent) showToast(`Sesi "${res.activeSheet}" diperbarui (${res.masterCount} SKU).`);
+      } catch (err) {
+        showToast('Gagal Update Sesi: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '↻ Update Sesi';
+      }
+    }
+
+    function applySesiPayload(data) {
+      state.sheets = data.sheets || [];
+      state.activeSheet = data.activeSheet || state.sheets[0] || '';
+      state.historyList = data.history || [];
+      state.lastSync = data.serverTime || '';
+
+      state.masterMap.clear();
+      (data.master || []).forEach(item => {
+        state.masterMap.set(String(item.code).toLowerCase(), item);
+      });
+
+      const sel = document.getElementById('selectSheet');
+      sel.innerHTML = '';
+      state.sheets.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        if (s === state.activeSheet) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      document.getElementById('headerSyncInfo').textContent = state.lastSync ? `Sync: ${state.lastSync}` : '';
+      updateContextMeta();
+
+      // Refresh tampilan history jika sedang ada kode di form
+      const currentCode = document.getElementById('inputCode').value.trim();
+      if (currentCode) renderItemHistory(currentCode);
+    }
+
+    // =========================================================================
+    // 8. KAMERA BARCODE SCANNER (HTML5-QRCODE)
+    // =========================================================================
+    async function openScanner() {
+      document.getElementById('modalScanner').classList.add('active');
+      if (!state.html5QrCode) {
+        state.html5QrCode = new Html5Qrcode('qrReader');
+      }
+      try {
+        await state.html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 12, qrbox: { width: 250, height: 150 } },
+          (decodedText) => {
+            closeScanner();
+            lookupArticle(decodedText);
+          },
+          () => {}
+        );
+      } catch (err) {
+        showToast('Kamera tidak dapat diakses: ' + err);
+        closeScanner();
+      }
+    }
+
+    async function closeScanner() {
+      document.getElementById('modalScanner').classList.remove('active');
+      if (state.html5QrCode && state.html5QrCode.isScanning) {
+        try { await state.html5QrCode.stop(); } catch {}
+      }
+    }
+
+    // =========================================================================
+    // 9. HYBRID 2-STEP LOOKUP (MASTER.ZIP BARCODE -> SKU -> SHEET SESI)
+    // =========================================================================
+    async function lookupArticle(rawInput) {
+      const cleaned = String(rawInput || '').trim();
+      const hintEl = document.getElementById('barcodeResolvedHint');
+      const descEl = document.getElementById('inputDeskripsi');
+      const stockEl = document.getElementById('displayStock');
+
+      hintEl.classList.add('hidden');
+      descEl.readOnly = true;
+      state.currentItemIsNew = false;
+
+      if (!cleaned) {
+        resetItemFields(false);
+        return;
+      }
+
+      // TAHAP 1: Cek di kamus master.zip (IndexedDB) untuk menerjemahkan Barcode -> SKU
+      let resolvedSku = await lookupBarcodeInIDB(cleaned);
+      let finalCode = resolvedSku || cleaned;
+
+      if (resolvedSku) {
+        document.getElementById('inputCode').value = resolvedSku;
+        hintEl.textContent = `Dari barcode: ${cleaned}`;
+        hintEl.classList.remove('hidden');
+      } else {
+        document.getElementById('inputCode').value = cleaned;
+      }
+
+      // TAHAP 2: Cocokkan SKU ke Master Sheet Sesi
+      const found = state.masterMap.get(finalCode.toLowerCase());
+      renderItemHistory(finalCode);
+
+      if (found) {
+        document.getElementById('inputCode').value = found.code;
+        descEl.value = found.name;
+        stockEl.textContent = found.stock;
+        document.getElementById('inputQty').focus();
+      } else {
+        // Tidak ada di Sheet Sesi -> munculkan dialog konfirmasi
+        state.pendingUnknownCode = finalCode;
+        document.getElementById('unknownDesc').innerHTML =
+          `Kode <strong>${escapeHtml(finalCode)}</strong> tidak ditemukan di sheet <strong>${escapeHtml(state.activeSheet)}</strong>.`;
+        document.getElementById('modalUnknown').classList.add('active');
+      }
+    }
+
+    function resolveUnknown(shouldAdd) {
+      closeModal('modalUnknown');
+      const descEl = document.getElementById('inputDeskripsi');
+      const stockEl = document.getElementById('displayStock');
+
+      if (shouldAdd) {
+        state.currentItemIsNew = true;
+        document.getElementById('inputCode').value = state.pendingUnknownCode;
+        descEl.value = '';
+        descEl.readOnly = false;
+        descEl.placeholder = 'Ketik deskripsi barang baru...';
+        stockEl.textContent = '0';
+        descEl.focus();
+      } else {
+        resetItemFields(true);
+      }
+      state.pendingUnknownCode = null;
+    }
+
+    function renderItemHistory(code) {
+      const listEl = document.getElementById('historyList');
+      const badgeEl = document.getElementById('historyCountBadge');
+      const key = String(code || '').trim().toLowerCase();
+
+      const matches = state.historyList.filter(h => String(h.code).toLowerCase() === key);
+      badgeEl.textContent = `${matches.length} Catatan`;
+
+      if (matches.length === 0) {
+        listEl.innerHTML = '<div class="history-empty">Belum ada riwayat input di server untuk kode ini.</div>';
+        return;
+      }
+
+      listEl.innerHTML = matches.slice().reverse().map(h => `
+        <div class="history-item">
+          <div class="history-item-main">
+            <strong>${escapeHtml(h.location)}</strong> · ${escapeHtml(h.nama)}
+            <div class="history-item-meta">
+              ${escapeHtml(h.code)} · ${escapeHtml(h.timestamp)} · Petugas: ${escapeHtml(h.petugas)}${h.keterangan ? ' · ' + escapeHtml(h.keterangan) : ''}
+            </div>
+          </div>
+          <span class="history-qty-pill">+${h.qty}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 10. SIMPAN DATA & RESOLUSI DUPLIKAT (SKU + LOKASI SAMA)
+    // =========================================================================
+    function handleSimpan() {
+      const location = document.getElementById('inputLocation').value.trim();
+      const code = document.getElementById('inputCode').value.trim();
+      const nama = document.getElementById('inputDeskripsi').value.trim();
+      const stock = Number(document.getElementById('displayStock').textContent) || 0;
+      const qtyRaw = document.getElementById('inputQty').value;
+      const qty = Number(qtyRaw);
+      let keterangan = document.getElementById('inputKeterangan').value.trim();
+
+      if (!state.activeSheet) return showToast('Pilih Sheet terlebih dahulu.');
+      if (!location) return showToast('Isi kolom Location terlebih dahulu.');
+      if (!code) return showToast('Scan atau ketik Code/Article terlebih dahulu.');
+      if (!nama) return showToast('Deskripsi barang tidak boleh kosong.');
+      if (qtyRaw === '' || isNaN(qty) || qty < 0) return showToast('Masukkan Qty yang valid.');
+
+      if (state.currentItemIsNew && !keterangan) {
+        keterangan = 'Barang Baru';
+      }
+
+      const draft = {
+        id: 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        sheet: state.activeSheet,
+        code,
+        nama,
+        stock,
+        location,
+        qty,
+        keterangan,
+        status: 'pending',
+        isNew: state.currentItemIsNew
+      };
+
+      // Cek duplikat lokal (Pending) pada SKU + Lokasi yang sama
+      const existing = state.localEntries.find(x =>
+        x.status === 'pending' &&
+        x.sheet === state.activeSheet &&
+        x.code.toLowerCase() === code.toLowerCase() &&
+        x.location.toLowerCase() === location.toLowerCase()
+      );
+
+      if (existing) {
+        state.pendingDuplicateDraft = { existingId: existing.id, draft };
+        document.getElementById('dupDesc').innerHTML =
+          `<strong>${escapeHtml(code)}</strong> di lokasi <strong>${escapeHtml(location)}</strong> sudah tercatat dengan Qty <strong>${existing.qty}</strong>. Pilih tindakan untuk input baru (Qty: <strong>${qty}</strong>):`;
+        document.getElementById('modalDuplicate').classList.add('active');
+        return;
+      }
+
+      state.localEntries.push(draft);
+      saveLocalEntries();
+      resetItemFields(true);
+      showToast(`Tersimpan lokal: ${code} (${qty})`);
+    }
+
+    function resolveDuplicate(mode) {
+      closeModal('modalDuplicate');
+      if (!state.pendingDuplicateDraft) return;
+
+      const { existingId, draft } = state.pendingDuplicateDraft;
+      const target = state.localEntries.find(x => x.id === existingId);
+
+      if (target) {
+        if (mode === 'add') {
+          const oldQty = target.qty;
+          target.qty = oldQty + draft.qty;
+          const note = `(${oldQty}+${draft.qty})`;
+          target.keterangan = draft.keterangan
+            ? `${draft.keterangan} ${note}`
+            : (target.keterangan ? `${target.keterangan} ${note}` : note);
+          showToast(`Qty ditambahkan: ${target.code} = ${target.qty}`);
+        } else if (mode === 'replace') {
+          target.qty = draft.qty;
+          target.keterangan = draft.keterangan || `Revisi: ${draft.qty}`;
+          showToast(`Qty diganti: ${target.code} = ${target.qty}`);
+        }
+        saveLocalEntries();
+        resetItemFields(true);
+      }
+      state.pendingDuplicateDraft = null;
+    }
+
+    function resetItemFields(focusCode) {
+      document.getElementById('inputCode').value = '';
+      document.getElementById('inputDeskripsi').value = '';
+      document.getElementById('inputDeskripsi').readOnly = true;
+      document.getElementById('inputDeskripsi').placeholder = 'Otomatis dari Sheet Sesi';
+      document.getElementById('displayStock').textContent = '0';
+      document.getElementById('inputQty').value = '';
+      document.getElementById('inputKeterangan').value = '';
+      document.getElementById('barcodeResolvedHint').classList.add('hidden');
+      document.getElementById('historyList').innerHTML = '<div class="history-empty">Scan atau ketik kode barang untuk melihat riwayat input.</div>';
+      document.getElementById('historyCountBadge').textContent = '0 Catatan';
+      state.currentItemIsNew = false;
+      if (focusCode) document.getElementById('inputCode').focus();
+    }
+
+    // =========================================================================
+    // 11. LIHAT DATA (TERKELOMPOK PER ARTIKEL + FILTER + EDIT/HAPUS)
+    // =========================================================================
+    function openLihatData() {
+      populateLocationFilter();
+      renderLihatData();
+      document.getElementById('modalLihatData').classList.add('active');
+    }
+
+    function setStatusFilter(status, btnEl) {
+      state.filterStatus = status;
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+      renderLihatData();
+    }
+
+    function populateLocationFilter() {
+      const sel = document.getElementById('filterLocation');
+      const current = sel.value;
+      const locs = [...new Set(state.localEntries.map(x => x.location))].sort();
+      sel.innerHTML = '<option value="">Semua Lokasi</option>' +
+        locs.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+      if (locs.includes(current)) sel.value = current;
+    }
+
+    function renderLihatData() {
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const locFilter = document.getElementById('filterLocation').value;
+
+      const filtered = state.localEntries.filter(item => {
+        if (state.filterStatus !== 'all' && item.status !== state.filterStatus) return false;
+        if (locFilter && item.location !== locFilter) return false;
+        if (q) {
+          const hay = `${item.code} ${item.nama} ${item.location} ${item.keterangan}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Kelompokkan berdasarkan Code/Article
+      const groups = new Map();
+      filtered.forEach(item => {
+        const key = item.code.toLowerCase();
+        if (!groups.has(key)) {
+          groups.set(key, { code: item.code, nama: item.nama, totalQty: 0, rows: [] });
+        }
+        const g = groups.get(key);
+        g.totalQty += Number(item.qty) || 0;
+        g.rows.push(item);
+      });
+
+      const totalQtyAll = filtered.reduce((sum, x) => sum + (Number(x.qty) || 0), 0);
+      document.getElementById('lihatSummary').textContent =
+        `Menampilkan ${groups.size} Artikel (${filtered.length} Baris) · Total Qty: ${totalQtyAll}`;
+
+      const listEl = document.getElementById('lihatDataList');
+      if (groups.size === 0) {
+        listEl.innerHTML = '<div class="history-empty" style="padding:20px;">Tidak ada data sesuai filter.</div>';
+        return;
+      }
+
+      listEl.innerHTML = Array.from(groups.values()).map(g => `
+        <div class="group-card">
+          <div class="group-header">
+            <div>
+              <div class="group-code">${escapeHtml(g.code)}</div>
+              <div class="group-name">${escapeHtml(g.nama)}</div>
+            </div>
+            <div class="group-totals">
+              <span class="total-qty-pill">Total: ${g.totalQty}</span>
+              <span class="loc-count-badge">${g.rows.length} Lokasi</span>
+            </div>
+          </div>
+          ${g.rows.map(r => `
+            <div class="sub-row">
+              <div class="sub-row-info">
+                <div class="sub-row-top">
+                  <span class="loc-chip">${escapeHtml(r.location)}</span>
+                  <span class="status-tag ${r.status}">${r.status === 'pending' ? 'Pending' : 'Uploaded'}</span>
+                </div>
+                <div class="sub-row-meta">
+                  Qty: <strong>${r.qty}</strong>${r.keterangan ? ' · ' + escapeHtml(r.keterangan) : ''}
+                </div>
+              </div>
+              ${r.status === 'pending' ? `
+                <div class="sub-row-actions">
+                  <button type="button" class="btn-mini edit" onclick="openEditItem('${r.id}')">Edit</button>
+                  <button type="button" class="btn-mini del" onclick="deletePendingItem('${r.id}')">Hapus</button>
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function openEditItem(id) {
+      const item = state.localEntries.find(x => x.id === id);
+      if (!item || item.status !== 'pending') return;
+      state.editingItemId = id;
+      document.getElementById('editItemHeader').innerHTML = `<strong>${escapeHtml(item.code)}</strong> — ${escapeHtml(item.nama)}`;
+      document.getElementById('editLoc').value = item.location;
+      document.getElementById('editQty').value = item.qty;
+      document.getElementById('editKet').value = item.keterangan;
+      document.getElementById('modalEditItem').classList.add('active');
+    }
+
+    function saveEditItem() {
+      const item = state.localEntries.find(x => x.id === state.editingItemId);
+      if (!item) return;
+      const newLoc = document.getElementById('editLoc').value.trim();
+      const newQty = Number(document.getElementById('editQty').value);
+      const newKet = document.getElementById('editKet').value.trim();
+
+      if (!newLoc) return showToast('Lokasi tidak boleh kosong.');
+      if (isNaN(newQty) || newQty < 0) return showToast('Qty tidak valid.');
+
+      item.location = newLoc;
+      item.qty = newQty;
+      item.keterangan = newKet;
+      saveLocalEntries();
+      closeModal('modalEditItem');
+      populateLocationFilter();
+      renderLihatData();
+      showToast('Data Pending diperbarui.');
+    }
+
+    function deletePendingItem(id) {
+      state.localEntries = state.localEntries.filter(x => x.id !== id);
+      saveLocalEntries();
+      populateLocationFilter();
+      renderLihatData();
+      showToast('Baris Pending dihapus.');
+    }
+
+    // =========================================================================
+    // 12. UPLOAD DATA (COUNTDOWN 5 DETIK) & RESET (COUNTDOWN 10 DETIK)
+    // =========================================================================
+    function openUploadModal() {
+      const pending = state.localEntries.filter(x => x.status === 'pending' && x.sheet === state.activeSheet);
+      if (pending.length === 0) {
+        return showToast('Tidak ada data Pending untuk di-upload.');
+      }
+      document.getElementById('uploadDesc').innerHTML =
+        `Anda akan mengunggah <strong>${pending.length} baris Pending</strong> ke sheet <strong>${escapeHtml(state.activeSheet)}</strong> (Periode: <strong>${escapeHtml(state.periode)}</strong>).`;
+      openCountdownModal('modalUpload', 'btnYaUpload', 5);
+    }
+
+    async function executeUpload() {
+      const btn = document.getElementById('btnYaUpload');
+      const pending = state.localEntries.filter(x => x.status === 'pending' && x.sheet === state.activeSheet);
+      if (pending.length === 0) return closeModal('modalUpload');
+
+      btn.disabled = true;
+      btn.textContent = 'Mengunggah...';
+
+      try {
+        const res = await apiPost({
+          action: 'uploadData',
+          nik: state.nik,
+          periode: state.periode,
+          sheetName: state.activeSheet,
+          items: pending.map(p => ({
+            code: p.code,
+            nama: p.nama,
+            stock: p.stock,
+            location: p.location,
+            qty: p.qty,
+            keterangan: p.keterangan
+          }))
+        });
+
+        // Ubah status lokal Pending -> Uploaded (tetap disimpan sampai Reset)
+        pending.forEach(p => { p.status = 'uploaded'; });
+        saveLocalEntries();
+
+        // Sinkronkan Master & History terbaru dari respons server
+        if (res.history) state.historyList = res.history;
+        if (res.master) {
+          state.masterMap.clear();
+          res.master.forEach(m => state.masterMap.set(String(m.code).toLowerCase(), m));
+        }
+        if (res.serverTime) {
+          state.lastSync = res.serverTime;
+          document.getElementById('headerSyncInfo').textContent = `Sync: ${res.serverTime}`;
+        }
+        await saveSessionCache(`sesi_${state.periode}`, {
+          sheets: state.sheets,
+          activeSheet: state.activeSheet,
+          master: res.master || Array.from(state.masterMap.values()),
+          history: state.historyList,
+          serverTime: state.lastSync
+        });
+
+        closeModal('modalUpload');
+        updateContextMeta();
+        showToast(`Berhasil upload ${res.uploadedCount} data (${res.serverTime}).`);
+      } catch (err) {
+        showToast('Gagal upload: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'YA';
+      }
+    }
+
+    function openResetModal() {
+      const pendingCount = state.localEntries.filter(x => x.status === 'pending').length;
+      const uploadedCount = state.localEntries.filter(x => x.status === 'uploaded').length;
+      document.getElementById('resetDesc').innerHTML =
+        `Semua data lokal (<strong>${pendingCount} Pending</strong> &amp; <strong>${uploadedCount} Uploaded</strong>) akan dikosongkan permanen, lalu sistem akan otomatis menjalankan <strong>Update Sesi</strong> ulang.`;
+      openCountdownModal('modalReset', 'btnYaReset', 10);
+    }
+
+    async function executeReset() {
+      closeModal('modalReset');
+      state.localEntries = [];
+      saveLocalEntries();
+      resetItemFields(false);
+      document.getElementById('inputLocation').value = '';
+      showToast('Data lokal dibersihkan. Memperbarui sesi...');
+      if (navigator.onLine) {
+        await updateSesi(false);
+      } else {
+        showToast('Offline: Data lokal bersih, Update Sesi tertunda hingga online.');
+      }
+    }
+
+    // =========================================================================
+    // 13. HELPERS (COUNTDOWN, STORAGE, THEME, TOAST)
+    // =========================================================================
+    function openCountdownModal(modalId, btnId, seconds) {
+      document.getElementById(modalId).classList.add('active');
+      const btn = document.getElementById(btnId);
+      let rem = seconds;
+      btn.disabled = true;
+      btn.textContent = `YA (${rem})`;
+      clearInterval(state.countdownTimer);
+      state.countdownTimer = setInterval(() => {
+        rem--;
+        if (rem > 0) {
+          btn.textContent = `YA (${rem})`;
+        } else {
+          clearInterval(state.countdownTimer);
+          btn.disabled = false;
+          btn.textContent = 'YA';
+        }
+      }, 1000);
+    }
+
+    function closeModal(id) {
+      clearInterval(state.countdownTimer);
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function stepQty(delta) {
+      const el = document.getElementById('inputQty');
+      el.value = Math.max(0, (parseInt(el.value, 10) || 0) + delta);
+    }
+
+    function storageKeyEntries() {
+      return `so_entries_${state.periode}`;
+    }
+
+    function saveLocalEntries() {
+      localStorage.setItem(storageKeyEntries(), JSON.stringify(state.localEntries));
+      updatePendingBadge();
+    }
+
+    function loadLocalEntries() {
+      try {
+        state.localEntries = JSON.parse(localStorage.getItem(storageKeyEntries()) || '[]');
+      } catch {
+        state.localEntries = [];
+      }
+      updatePendingBadge();
+    }
+
+    function persistSessionInfo() {
+      localStorage.setItem('so_session', JSON.stringify({
+        nik: state.nik,
+        nama: state.nama,
+        periode: state.periode,
+        activeSheet: state.activeSheet
+      }));
+    }
+
+    function updatePendingBadge() {
+      const count = state.localEntries.filter(x => x.status === 'pending').length;
+      document.getElementById('pendingBadge').textContent = count;
+    }
+
+    function updateContextMeta() {
+      document.getElementById('masterCountInfo').textContent =
+        `${state.masterMap.size.toLocaleString('id-ID')} SKU di Sesi · ${state.barcodeCount.toLocaleString('id-ID')} Barcode`;
+    }
+
+    function updateOnlineBadge() {
+      const el = document.getElementById('onlinePill');
+      if (navigator.onLine) {
+        el.className = 'status-pill';
+        el.innerHTML = '<span class="status-dot"></span> Online';
+      } else {
+        el.className = 'status-pill offline';
+        el.innerHTML = '<span class="status-dot"></span> Offline';
+      }
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('so_theme', next);
+      document.querySelectorAll('.theme-icon').forEach(el => el.textContent = next === 'dark' ? '☀' : '☾');
+    }
+
+    function applySavedTheme() {
+      const saved = localStorage.getItem('so_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      document.querySelectorAll('.theme-icon').forEach(el => el.textContent = saved === 'dark' ? '☀' : '☾');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
