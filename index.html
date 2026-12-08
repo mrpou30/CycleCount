@@ -1026,22 +1026,42 @@
       }
       return (h >>> 0) % SHARD_COUNT;
     }
+async function getExactBarcodeFromIDB(db, key) {
+      const shardId = hashShard(key);
+      return await new Promise((resolve) => {
+        const tx = db.transaction('barcode_shards', 'readonly');
+        const req = tx.objectStore('barcode_shards').get(shardId);
+        req.onsuccess = () => {
+          const bucket = req.result;
+          resolve(bucket && bucket[key] ? bucket[key] : null);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
 
     async function lookupBarcodeInIDB(rawBarcode) {
       const key = String(rawBarcode || '').trim();
       if (!key) return null;
       try {
         const db = await openDB();
-        const shardId = hashShard(key);
-        return await new Promise((resolve) => {
-          const tx = db.transaction('barcode_shards', 'readonly');
-          const req = tx.objectStore('barcode_shards').get(shardId);
-          req.onsuccess = () => {
-            const bucket = req.result;
-            resolve(bucket && bucket[key] ? bucket[key] : null);
-          };
-          req.onerror = () => resolve(null);
-        });
+
+        // 1. Cari kecocokan persis terlebih dahulu
+        let sku = await getExactBarcodeFromIDB(db, key);
+        if (sku) return sku;
+
+        // 2. Fallback UPC-A (12 digit) -> EAN-13 (tambah '0' di depan)
+        if (/^\d{12}$/.test(key)) {
+          sku = await getExactBarcodeFromIDB(db, '0' + key);
+          if (sku) return sku;
+        }
+
+        // 3. Fallback EAN-13 berawalan '0' (13 digit) -> UPC-A (hapus '0' di depan)
+        if (/^0\d{12}$/.test(key)) {
+          sku = await getExactBarcodeFromIDB(db, key.slice(1));
+          if (sku) return sku;
+        }
+
+        return null;
       } catch {
         return null;
       }
