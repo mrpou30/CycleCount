@@ -1426,9 +1426,15 @@
         await state.html5QrCode.start(
           { facingMode: 'environment' },
           { fps: 12, qrbox: { width: 250, height: 150 } },
-          (decodedText) => {
+          (decodedText, decodedResult) => {
             closeScanner();
-            lookupArticle(decodedText);
+            let finalScan = String(decodedText || '').trim();
+            const fmt = decodedResult?.result?.format?.formatName || '';
+            // Kembalikan leading '0' jika scanner membacanya sebagai UPC-A (12 digit)
+            if (fmt === 'UPC_A' && /^\d{12}$/.test(finalScan)) {
+              finalScan = '0' + finalScan;
+            }
+            lookupArticle(finalScan);
           },
           () => {}
         );
