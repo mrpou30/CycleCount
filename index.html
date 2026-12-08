@@ -1434,10 +1434,51 @@ async function getExactBarcodeFromIDB(db, key) {
       if (currentCode) renderItemHistory(currentCode);
     }
 
+// =========================================================================
+    // 8. KAMERA BARCODE SCANNER (HTML5-QRCODE) + SUARA BEEP
     // =========================================================================
-    // 8. KAMERA BARCODE SCANNER (HTML5-QRCODE)
-    // =========================================================================
+    let scanAudioCtx = null;
+
+    function unlockScanAudio() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!scanAudioCtx) {
+        scanAudioCtx = new AudioCtx();
+      }
+      if (scanAudioCtx.state === 'suspended') {
+        scanAudioCtx.resume();
+      }
+    }
+
+    function playScanBeep() {
+      // Getar singkat di Android agar terasa seperti scanner fisik
+      if (navigator.vibrate) navigator.vibrate(80);
+
+      try {
+        unlockScanAudio();
+        if (!scanAudioCtx) return;
+
+        const now = scanAudioCtx.currentTime;
+        const osc = scanAudioCtx.createOscillator();
+        const gain = scanAudioCtx.createGain();
+
+        osc.type = 'sine'; // Ganti ke 'square' jika ingin suara lebih nyaring ala kasir
+        osc.frequency.setValueAtTime(2200, now); // Nada tinggi khas scanner
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.35, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+        osc.connect(gain);
+        gain.connect(scanAudioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.13);
+      } catch {}
+    }
+
     async function openScanner() {
+      unlockScanAudio(); // Membuka kunci audio saat tombol Scan diklik (wajib untuk Chrome/Safari HP)
       document.getElementById('modalScanner').classList.add('active');
       if (!state.html5QrCode) {
         state.html5QrCode = new Html5Qrcode('qrReader');
@@ -1447,9 +1488,10 @@ async function getExactBarcodeFromIDB(db, key) {
           { facingMode: 'environment' },
           { fps: 12, qrbox: { width: 250, height: 150 } },
           (decodedText, decodedResult) => {
+            playScanBeep(); // Bunyi "Bip!" tepat saat barcode berhasil terbaca
             closeScanner();
             let finalScan = String(decodedText || '').trim();
-            const fmt = decodedResult?.result?.format?.formatName || '';
+            const fmt = String(decodedResult?.result?.format?.formatName || '').toUpperCase().replace('-', '_');
             // Kembalikan leading '0' jika scanner membacanya sebagai UPC-A (12 digit)
             if (fmt === 'UPC_A' && /^\d{12}$/.test(finalScan)) {
               finalScan = '0' + finalScan;
